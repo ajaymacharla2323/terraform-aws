@@ -1,12 +1,12 @@
 name: AWS IAM Terraform Deployment
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'terraform/**'
-      - '.github/workflows/terraform-iam.yml'
+  # push:
+  #   branches:
+  #     - main
+  #   paths:
+  #     - 'terraform/**'
+  #     - '.github/workflows/terraform-iam.yml'
 
   pull_request:
     branches:
