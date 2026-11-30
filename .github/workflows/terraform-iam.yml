@@ -53,11 +53,11 @@ jobs:
 
       # Generate Terraform plan
       - name: Terraform Plan
-        run: terraform plan -input=false -out=tfplan
+        run: terraform plan  -out=tfplan
 
       # Apply Terraform changes
       - name: Terraform Apply
-        run: terraform apply -input=false -auto-approve tfplan
+        run: terraform apply -auto-approve tfplan
 
       # Display Terraform outputs
       - name: Terraform Output
