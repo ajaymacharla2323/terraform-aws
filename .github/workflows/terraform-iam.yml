@@ -53,7 +53,7 @@ jobs:
 
       # Generate Terraform plan
       - name: Terraform Plan
-        run: terraform plan  -out=tfplan
+        run: terraform plan -out=tfplan
 
       # Apply Terraform changes
       - name: Terraform Apply
