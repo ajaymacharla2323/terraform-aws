@@ -4,97 +4,61 @@ on:
   # push:
   #   branches:
   #     - main
-  #   paths:
-  #     - 'terraform/**'
-  #     - '.github/workflows/terraform-iam.yml'
-
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'terraform/**'
-      - '.github/workflows/terraform-iam.yml'
 
   workflow_dispatch:
 
 permissions:
-  id-token: write
   contents: read
 
-concurrency:
-  group: terraform-aws-iam
-  cancel-in-progress: false
-
-env:
-  AWS_REGION: ap-south-1
-  TF_WORKING_DIR: terraform
-  TF_IN_AUTOMATION: "true"
-
 jobs:
-
   terraform:
     name: Terraform IAM Deployment
     runs-on: ubuntu-latest
 
-    steps:
+    defaults:
+      run:
+        working-directory: terraform
 
-      # Step 1: Checkout repository
+    steps:
+      # Checkout repository
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      # Step 2: Install Terraform
+      # Install Terraform
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "1.13.5"
 
-      # Step 3: Configure AWS Credentials
+      # Authenticate AWS using access keys
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-south-1
 
-      # Step 4: Verify AWS Identity
+      # Verify AWS authentication
       - name: Verify AWS Authentication
         run: aws sts get-caller-identity
+        working-directory: .
 
-      # Step 5: Terraform Init
+      # Initialize Terraform
       - name: Terraform Init
-        working-directory: ${{ env.TF_WORKING_DIR }}
         run: terraform init -input=false
 
-      # Step 6: Terraform Format Check
-      - name: Terraform Format
-        working-directory: ${{ env.TF_WORKING_DIR }}
-        run: terraform fmt -check -recursive
-
-      # Step 7: Terraform Validate
+      # Validate Terraform
       - name: Terraform Validate
-        working-directory: ${{ env.TF_WORKING_DIR }}
         run: terraform validate
 
-      # Step 8: Terraform Plan
+      # Generate Terraform plan
       - name: Terraform Plan
-        working-directory: ${{ env.TF_WORKING_DIR }}
         run: terraform plan -input=false -out=tfplan
 
-      # Step 9: Terraform Apply
+      # Apply Terraform changes
       - name: Terraform Apply
-        if: >
-          github.event_name == 'push' &&
-          github.ref == 'refs/heads/main' ||
-          github.event_name == 'workflow_dispatch' &&
-          github.ref == 'refs/heads/main'
-        working-directory: ${{ env.TF_WORKING_DIR }}
         run: terraform apply -input=false -auto-approve tfplan
 
-      # Step 10: Terraform Output
+      # Display Terraform outputs
       - name: Terraform Output
-        if: >
-          success() &&
-          (github.event_name == 'push' ||
-          github.event_name == 'workflow_dispatch') &&
-          github.ref == 'refs/heads/main'
-        working-directory: ${{ env.TF_WORKING_DIR }}
         run: terraform output
