@@ -1,31 +1,44 @@
-name: Test OIDC Connection
+name: Test AWS OIDC
 
 on:
-  # push:
-  #   branches:
-  #     - main
-  workflow_dispatch:  # Allow manual trigger
+  workflow_dispatch:        # Run manually from the Actions tab
+  push:
+    branches: [main]
 
 permissions:
-  id-token: write
+  id-token: write           # Required: lets the job request an OIDC token
   contents: read
 
+env:
+  AWS_REGION: us-east-1
+  AWS_ROLE_ARN: arn:aws:iam::910519561029:role/githuboidc
+
 jobs:
-  test:
+  test-oidc:
     runs-on: ubuntu-latest
-    
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v3
-
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v2
-        with:
-          role-to-assume: arn:aws:iam::910519561029:role/terraformaws
-          aws-region: us-east-1
-
-      - name: Verify AWS Connection
+      # Step 1: Show the claims GitHub puts in the token (the token itself is never printed)
+      - name: Show OIDC token claims
         run: |
-          echo "✅ OIDC Connection Successful!"
+          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r '.value')
+          PAYLOAD=$(echo "$TOKEN" | cut -d '.' -f2 | tr '_-' '/+')
+          while [ $(( ${#PAYLOAD} % 4 )) -ne 0 ]; do PAYLOAD="${PAYLOAD}="; done
+          echo "===== Claims AWS will check against the trust policy ====="
+          echo "$PAYLOAD" | base64 -d | jq '{iss, aud, sub, repository, ref, environment}'
+      # Step 2: Exchange the token for temporary AWS credentials
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          role-session-name: github-oidc-test-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # Step 3: Prove the credentials work
+      - name: Verify AWS identity
+        run: |
+          echo "✅ OIDC authentication successful"
           aws sts get-caller-identity
-          aws iam list-roles --max-items 5
+      - name: Verify IAM permissions
+        run: aws iam list-roles --max-items 5 --query 'Roles[].RoleName' --output table
+ 
