@@ -21,7 +21,7 @@ jobs:
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v2
         with:
-          role-to-assume: arn:aws:iam::910519561029:role/terraformawsrole
+          role-to-assume: arn:aws:iam::910519561029:role/terraformaws
           aws-region: us-east-1
 
       - name: Verify AWS Connection
