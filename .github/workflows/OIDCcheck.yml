@@ -2,8 +2,8 @@ name: Test AWS OIDC
 
 on:
   workflow_dispatch:        # Run manually from the Actions tab
-  push:
-    branches: [main]
+  # push:
+  #   branches: [main]
 
 permissions:
   id-token: write           # Required: lets the job request an OIDC token
